@@ -17,7 +17,7 @@ The input file `51样建模数据.xlsx` is **not included in this repository**. 
 
 After loading with `pandas.read_excel`, the DataFrame must contain **275 rows and 52 columns**, arranged as follows:
 
-1. The first column contains 274 Raman shift values in ascending order from 52.6355 to 1196.89 cm⁻¹ (`float`), followed by the response label `无定形含量` in the last row.
+1. The first column contains 274 Raman shift values in ascending order from 52.6355 to 1196.89 cm⁻¹ (approximately 50–1200 cm⁻¹; `float`), followed by the response label `无定形含量` in the last row.
 2. The remaining 51 columns correspond to the 51 samples, with sample IDs as column headers. Their first 274 entries contain raw Raman intensities (`float`), and their last entries contain amorphous content values (wt.%, `float`).
 
 The `.gitignore` file excludes this dataset to prevent accidental publication.
@@ -50,6 +50,8 @@ Run the scripts from the repository directory in this order:
 python Code_S1.py
 python Code_S2.py
 ```
+
+The SPXY implementation is deterministic and does not require a random seed. With unchanged input data, preprocessing, original sample order, and `test_size = 0.20`, both scripts reproduce the same 41 training samples and 10 test samples in the same output order. Reordering only the displayed test rows does not affect the metrics, provided each sample remains correctly paired with its observed and predicted values.
 
 - `Code_S1.py` prints the preprocessing, validation, independent-test, Y-randomization, Tropsha, and Williams applicability-domain results.
 - `Code_S2.py` loads a valid SHAP cache when available; otherwise, it recomputes the SHAP values and creates `shap_cache_bg41.npz`. The cache is not included in the repository.
