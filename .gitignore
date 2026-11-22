@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Private input data: place locally beside the scripts; do not commit.
+51样建模数据.xlsx
+
+# Generated SHAP cache and figures.
+shap_cache_bg41.npz
+shap_stable_*.png
+shap_stable_*.tif
