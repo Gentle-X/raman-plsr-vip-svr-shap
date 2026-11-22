@@ -15,11 +15,10 @@ Reproducible Python implementation of the Raman spectral modeling workflow: SNV 
 
 The input file `51样建模数据.xlsx` is **not included in this repository**. Place an authorized local copy beside `Code_S1.py` and `Code_S2.py` before running the workflow.
 
-The workbook must contain 51 rows and 275 numeric columns in this order:
+After loading with `pandas.read_excel`, the DataFrame must contain **275 rows and 52 columns**, arranged as follows:
 
-1. Sample ID (`str`).
-2. Raman spectra at 273 wavenumbers from 1800 to 30.18 cm⁻¹ in descending order (`float`).
-3. Amorphous content response in wt.% (`float`).
+1. The first column contains 274 Raman shift values in ascending order from 52.6355 to 1196.89 cm⁻¹ (`float`), followed by the response label `无定形含量` in the last row.
+2. The remaining 51 columns correspond to the 51 samples, with sample IDs as column headers. Their first 274 entries contain raw Raman intensities (`float`), and their last entries contain amorphous content values (wt.%, `float`).
 
 The `.gitignore` file excludes this dataset to prevent accidental publication.
 
