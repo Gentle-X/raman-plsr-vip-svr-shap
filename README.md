@@ -46,18 +46,10 @@ python Code_S1.py
 python Code_S2.py
 ```
 
-The SPXY implementation is deterministic and does not require a random seed. With unchanged input data, preprocessing, original sample order, and test_size = 0.20, both scripts reproduce the same 41 training samples and 10 test samples in the same output order. Reordering only the displayed test rows does not affect the metrics, provided each sample remains correctly paired with its observed and predicted values.
-
 - `Code_S1.py` prints the preprocessing, validation, independent-test, Y-randomization, Tropsha, and Williams applicability-domain results.
 - `Code_S2.py` loads a valid SHAP cache when available; otherwise, it recomputes the SHAP values and creates `shap_cache_bg41.npz`. The cache is not included in the repository.
 - After changing the input data, feature-selection settings, or SVR hyperparameters, delete `shap_cache_bg41.npz` before rerunning `Code_S2.py`.
-- Code S2 uses Matplotlib non-interactive Agg backend and saves the figures in the current directory.
-
-Generated figures:
-
-- `shap_stable_beeswarm_bg41.png` and `shap_stable_beeswarm_bg41.tif`
-- `shap_stable_dependence_bg41.png`
-- `shap_stable_waterfall_bg41.png`
+- Code S2 uses Matplotlib's non-interactive `Agg` backend and saves the figures in the current directory.
 
 ## Expected main results
 
@@ -65,22 +57,18 @@ Using the stated environment and the same input workbook, the verified run gives
 
 | Result | Value |
 |---|---:|
-| Selected wavenumbers (NB) | 97 |
-| LOO Q2_loo | 0.6402 |
-| Pooled 5-fold Q2_5f | 0.5550 |
-| Test R2_test | 0.9165 |
-| Test RMSEP | 5.293 |
-| Test RPD | 3.648 |
-| Test RPIQ | 6.744 |
+| Selected wavenumbers (`NB`) | 97 |
+| LOO `Q2_loo` | 0.6402 |
+| Pooled 5-fold `Q2_5f` | 0.5550 |
+| Test `R2_test` | 0.9165 |
+| Test `RMSEP` | 5.293 |
+| Test `RPD` | 3.648 |
+| Test `RPIQ` | 6.744 |
 | SHAP additivity error | 2.13e-14 |
 
-The fixed test-sample order is:
+The fixed test-sample order is: FA-F3, FA-F6, FA-F8, FA-F14, FA-F15, GGBS1, GGBS2, GP2, MK2, CCGP1.
 
-```text
-FA-F3, FA-F6, FA-F8, FA-F14, FA-F15, GGBS1, GGBS2, GP2, MK2, CCGP1
-```
-
-The six most important mean absolute SHAP contributors are the wavenumbers at 52.6, 57.1, 61.6, 66.0, 472.0, and 467.8 cm-1.
+The six most important mean absolute SHAP contributors are the wavenumbers at 52.6, 57.1, 61.6, 66.0, 472.0, and 467.8 cm⁻¹.
 
 The random-seed protocols are fixed in the scripts. Different dependency versions, BLAS backends, or operating systems may cause small differences in the last displayed digits.
 
