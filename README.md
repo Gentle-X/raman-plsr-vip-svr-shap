@@ -66,7 +66,7 @@ Using the stated environment and the same input workbook, the verified run gives
 | Test `RPIQ` | 6.744 |
 | SHAP additivity error | 2.13e-14 |
 
-The fixed test-sample order is: FA-F3, FA-F6, FA-F8, FA-F14, FA-F15, GGBS1, GGBS2, GP2, MK2, CCGP1.
+Using the same input data and preprocessing, the deterministic SPXY partition yields 41 training samples and 10 test samples. The test samples are reported in the following order: FA-F3, FA-F6, FA-F8, FA-F14, FA-F15, GGBS1, GGBS2, GP2, MK2, CCGP1.
 
 The six most important mean absolute SHAP contributors are the wavenumbers at 52.6, 57.1, 61.6, 66.0, 472.0, and 467.8 cm⁻¹.
 
