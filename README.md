@@ -1,6 +1,6 @@
-# Raman Spectra: PLSR-VIP–SVR and SHAP
+# Raman Spectra: PLSR-VIP-SVR and SHAP
 
-Reproducible Python implementation of the Raman spectral modeling workflow: SNV and first-derivative Savitzky–Golay preprocessing, fixed SPXY sample partitioning, PLSR-VIP feature selection, SVR-RBF regression, model validation, Williams applicability-domain analysis, and SHAP interpretation.
+Reproducible Python implementation of the Raman spectral modeling workflow: SNV and first-derivative Savitzky-Golay preprocessing, fixed SPXY sample partitioning, PLSR-VIP feature selection, SVR-RBF regression, model validation, Williams applicability-domain analysis, and SHAP interpretation.
 
 ## Repository contents
 
@@ -13,14 +13,9 @@ Reproducible Python implementation of the Raman spectral modeling workflow: SNV 
 
 ## Input data
 
-The input file `51样建模数据.xlsx` is **not included in this repository**. Place an authorized local copy beside `Code_S1.py` and `Code_S2.py` before running the workflow.
+The raw Raman spectral data are not included in this repository because they form part of an ongoing research project and will be used in further studies. The code is provided for transparency and methodological review; the exact numerical results cannot be regenerated from this repository alone.
 
-After loading with `pandas.read_excel`, the DataFrame must contain **275 rows and 52 columns**, arranged as follows:
-
-1. The first column contains 274 Raman shift values in ascending order from 52.6355 to 1196.89 cm⁻¹ (approximately 50–1200 cm⁻¹; `float`), followed by the response label `无定形含量` in the last row.
-2. The remaining 51 columns correspond to the 51 samples, with sample IDs as column headers. Their first 274 entries contain raw Raman intensities (`float`), and their last entries contain amorphous content values (wt.%, `float`).
-
-The `.gitignore` file excludes this dataset to prevent accidental publication.
+Users with authorized access to the original dataset can run the workflow by placing the input workbook in the repository directory, using the filename and workbook structure specified in the scripts.
 
 ## Environment
 
@@ -51,12 +46,12 @@ python Code_S1.py
 python Code_S2.py
 ```
 
-The SPXY implementation is deterministic and does not require a random seed. With unchanged input data, preprocessing, original sample order, and `test_size = 0.20`, both scripts reproduce the same 41 training samples and 10 test samples in the same output order. Reordering only the displayed test rows does not affect the metrics, provided each sample remains correctly paired with its observed and predicted values.
+The SPXY implementation is deterministic and does not require a random seed. With unchanged input data, preprocessing, original sample order, and test_size = 0.20, both scripts reproduce the same 41 training samples and 10 test samples in the same output order. Reordering only the displayed test rows does not affect the metrics, provided each sample remains correctly paired with its observed and predicted values.
 
 - `Code_S1.py` prints the preprocessing, validation, independent-test, Y-randomization, Tropsha, and Williams applicability-domain results.
 - `Code_S2.py` loads a valid SHAP cache when available; otherwise, it recomputes the SHAP values and creates `shap_cache_bg41.npz`. The cache is not included in the repository.
 - After changing the input data, feature-selection settings, or SVR hyperparameters, delete `shap_cache_bg41.npz` before rerunning `Code_S2.py`.
-- Code S2 uses Matplotlib's non-interactive `Agg` backend and saves the figures in the current directory.
+- Code S2 uses Matplotlib non-interactive Agg backend and saves the figures in the current directory.
 
 Generated figures:
 
@@ -70,13 +65,13 @@ Using the stated environment and the same input workbook, the verified run gives
 
 | Result | Value |
 |---|---:|
-| Selected wavenumbers (`NB`) | 97 |
-| LOO `Q2_loo` | 0.6402 |
-| Pooled 5-fold `Q2_5f` | 0.5550 |
-| Test `R2_test` | 0.9165 |
-| Test `RMSEP` | 5.293 |
-| Test `RPD` | 3.648 |
-| Test `RPIQ` | 6.744 |
+| Selected wavenumbers (NB) | 97 |
+| LOO Q2_loo | 0.6402 |
+| Pooled 5-fold Q2_5f | 0.5550 |
+| Test R2_test | 0.9165 |
+| Test RMSEP | 5.293 |
+| Test RPD | 3.648 |
+| Test RPIQ | 6.744 |
 | SHAP additivity error | 2.13e-14 |
 
 The fixed test-sample order is:
@@ -85,7 +80,7 @@ The fixed test-sample order is:
 FA-F3, FA-F6, FA-F8, FA-F14, FA-F15, GGBS1, GGBS2, GP2, MK2, CCGP1
 ```
 
-The six most important mean absolute SHAP contributors are the wavenumbers at 52.6, 57.1, 61.6, 66.0, 472.0, and 467.8 cm⁻¹.
+The six most important mean absolute SHAP contributors are the wavenumbers at 52.6, 57.1, 61.6, 66.0, 472.0, and 467.8 cm-1.
 
 The random-seed protocols are fixed in the scripts. Different dependency versions, BLAS backends, or operating systems may cause small differences in the last displayed digits.
 
