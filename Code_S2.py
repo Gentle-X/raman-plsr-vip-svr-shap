@@ -46,7 +46,7 @@ print(f'[env] python={platform.python_version()} numpy={np.__version__} '
       f'matplotlib={matplotlib.__version__}')
 
 # ===== 1. 数据读取、预处理、SPXY 划分与最终模型 =====
-df = pd.read_excel('51样建模数据_FA-F13_58.86.xlsx')
+df = pd.read_excel('raman_scm_dataset.xlsx')
 raw_X = df.iloc[:274, 1:].values.astype(float).T
 raw_Y = df.iloc[274, 1:].values.astype(float)
 wl = df.iloc[:274, 0].values.astype(float)

@@ -8,6 +8,7 @@ venv/
 Thumbs.db
 
 # Private input data: place locally beside the scripts; do not commit.
+raman_scm_dataset.xlsx
 51样建模数据*.xlsx
 
 # Generated SHAP cache and figures.

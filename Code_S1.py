@@ -3,7 +3,7 @@
 =============================================================================
 固废原料拉曼光谱 → 无定形相含量 SVR-RBF 预测模型
 =============================================================================
-数据:    51样建模数据_FA-F13_58.86.xlsx (51 个样品, 274 个拉曼位移点 + 无定形相含量)
+数据:    raman_scm_dataset.xlsx (51 个样品, 274 个拉曼位移点 + 无定形相含量)
 预处理:  SNV → Savitzky-Golay 一阶导数 (window=15, polyorder=2, deriv=1)
 划分:    标准 SPXY (Galvao et al., 2005), 训练/测试 = 41/10
 特征:    PLSR (3 个潜变量) → VIP > 1.0 → 97 个波段
@@ -22,7 +22,7 @@ from sklearn.model_selection import KFold, LeaveOneOut
 from sklearn.svm import SVR
 
 # ====== 1. 数据读取 ======
-df = pd.read_excel('51样建模数据_FA-F13_58.86.xlsx')
+df = pd.read_excel('raman_scm_dataset.xlsx')
 names = df.columns[1:].tolist()
 raw_X = df.iloc[:274, 1:].values.astype(float).T
 raw_Y = df.iloc[274, 1:].values.astype(float)
