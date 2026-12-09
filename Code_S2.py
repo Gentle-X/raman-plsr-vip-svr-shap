@@ -6,7 +6,7 @@ SHAP 可解释性分析 (KernelExplainer, 背景集 = 全部 41 个训练样本)
 SVR-RBF 最终模型基础上, 对 41 个训练样本计算 Kernel SHAP 值, 并绘制:
   1. 蜂群图 (平均 |SHAP| Top 20 波段)
   2. 依赖图 (Top 6 波段, 二阶多项式趋势线)
-  3. 瀑布图 (无定形相含量最低/中位/最高 3 个代表性样本, 各 Top 10 波段)
+  3. 瀑布图 (最低/中等含量代表样品 FA-F12/最高 3 个代表性样本, 各 Top 10 波段)
 参数:  nsamples = 2 x NB + 2048 = 2242, l1_reg = 0, 随机种子 = 42
 输出:  shap_stable_beeswarm_bg41.png/.tif, shap_stable_dependence_bg41.png,
        shap_stable_waterfall_bg41.png, shap_cache_bg41.npz (SHAP 值缓存)
@@ -46,7 +46,7 @@ print(f'[env] python={platform.python_version()} numpy={np.__version__} '
       f'matplotlib={matplotlib.__version__}')
 
 # ===== 1. 数据读取、预处理、SPXY 划分与最终模型 =====
-df = pd.read_excel('51样建模数据.xlsx')
+df = pd.read_excel('51样建模数据_FA-F13_58.86.xlsx')
 raw_X = df.iloc[:274, 1:].values.astype(float).T
 raw_Y = df.iloc[274, 1:].values.astype(float)
 wl = df.iloc[:274, 0].values.astype(float)
@@ -235,11 +235,11 @@ print('已保存: shap_stable_dependence_bg41.png')
 sample_order = np.argsort(y_tr)
 samples = {
     'Lowest': sample_order[0],
-    'Median': sample_order[len(sample_order) // 2],
+    'Medium': names_tr.index('FA-F12'),
     'Highest': sample_order[-1],
 }
 n_bar = 10
-fig, axes = plt.subplots(1, 3, figsize=(15, 5), dpi=200)
+fig, axes = plt.subplots(1, 3, figsize=(15, 5.8), dpi=200)
 for si, (label, si_idx) in enumerate(samples.items()):
     ax = axes[si]
     sv = shap_vals[si_idx]
@@ -265,7 +265,7 @@ for si, (label, si_idx) in enumerate(samples.items()):
     ax.set_ylabel('Wavenumber (cm$^{-1}$)', fontsize=9.5)
     ax.set_title(f'{label} ({names_tr[si_idx]})\ny = {y_tr[si_idx]:.1f} wt.%',
                  fontsize=10, fontweight='bold')
-    ax.legend(fontsize=7.5, loc='lower right', framealpha=0.9)
+    ax.legend(fontsize=7.5, loc='upper center', bbox_to_anchor=(0.5, -0.26), framealpha=0.9)
     ax.grid(axis='x', alpha=0.2, lw=0.5)
 fig.suptitle('SHAP Waterfall Plots (Top 10 Features per Sample, all-41 background)',
              fontsize=12, fontweight='bold', y=1.03)

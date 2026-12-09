@@ -23,13 +23,13 @@ The verified environment is Python 3.9.6 with the following package versions:
 
 | Package | Version |
 |---|---|
-| numpy | 1.26.4 |
-| pandas | 2.2.2 |
+| numpy | 2.0.2 |
+| pandas | 2.3.3 |
 | openpyxl | 3.1.5 |
 | scipy | 1.13.1 |
-| scikit-learn | 1.4.2 |
-| shap | 0.45.1 |
-| matplotlib | 3.8.4 |
+| scikit-learn | 1.6.1 |
+| shap | 0.46.0 |
+| matplotlib | 3.9.4 |
 
 Install the dependencies with:
 
@@ -58,13 +58,13 @@ Using the stated environment and the same input workbook, the verified run gives
 | Result | Value |
 |---|---:|
 | Selected wavenumbers (`NB`) | 97 |
-| LOO `Q2_loo` | 0.6402 |
-| Pooled 5-fold `Q2_5f` | 0.5550 |
+| LOO `Q2_loo` | 0.6383 |
+| Pooled 5-fold `Q2_5f` | 0.5594 |
 | Test `R2_test` | 0.9165 |
 | Test `RMSEP` | 5.293 |
 | Test `RPD` | 3.648 |
 | Test `RPIQ` | 6.744 |
-| SHAP additivity error | 2.13e-14 |
+| SHAP additivity error | 2.84e-14 |
 
 Using the same input data and preprocessing, the deterministic SPXY partition yields 41 training samples and 10 test samples. The test samples are reported in the following order: FA-F3, FA-F6, FA-F8, FA-F14, FA-F15, GGBS1, GGBS2, GP2, MK2, CCGP1.
 
