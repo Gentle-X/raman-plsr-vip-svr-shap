@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 """
 =============================================================================
-固废原料拉曼光谱 → 无定形相含量 SVR-RBF 预测模型
+Raman spectra of SCM raw materials -> amorphous-content SVR-RBF prediction model
 =============================================================================
-数据:    raman_scm_dataset.xlsx (51 个样品, 274 个拉曼位移点 + 无定形相含量)
-预处理:  SNV → Savitzky-Golay 一阶导数 (window=15, polyorder=2, deriv=1)
-划分:    标准 SPXY (Galvao et al., 2005), 训练/测试 = 41/10
-特征:    PLSR (3 个潜变量) → VIP > 1.0 → 97 个波段
-模型:    SVR-RBF, C=200, gamma='scale', epsilon=0.1
-验证:    LOO 与 20 次重复 5 折交叉验证, 独立测试集, Y 随机化检验 (100 次,
-         真实点与置换点共同回归, SIMCA-P 口径), Tropsha 准则, Williams 适用域
+Data:           raman_scm_dataset.xlsx (51 samples, 274 Raman shifts + amorphous content)
+Preprocessing:  SNV -> first-derivative Savitzky-Golay (window=15, polyorder=2, deriv=1)
+Split:          standard SPXY (Galvao et al., 2005), train/test = 41/10
+Features:       PLSR (3 latent variables) -> VIP > 1.0 -> 97 bands
+Model:          SVR-RBF, C=200, gamma='scale', epsilon=0.1
+Validation:     LOO and 20-repeat 5-fold CV, independent test set, Y-randomization
+                (100 runs, real + permuted co-regression, SIMCA-P style),
+                Tropsha criteria, Williams applicability domain
 =============================================================================
 """
 import numpy as np
@@ -21,14 +22,14 @@ from sklearn.cross_decomposition import PLSRegression
 from sklearn.model_selection import KFold, LeaveOneOut
 from sklearn.svm import SVR
 
-# ====== 1. 数据读取 ======
+# ====== 1. Data loading ======
 df = pd.read_excel('raman_scm_dataset.xlsx')
 names = df.columns[1:].tolist()
 raw_X = df.iloc[:274, 1:].values.astype(float).T
 raw_Y = df.iloc[274, 1:].values.astype(float)
 
 
-# ====== 2. 预处理: SNV → SG1 ======
+# ====== 2. Preprocessing: SNV -> SG1 ======
 def snv(X: np.ndarray) -> np.ndarray:
     return (X - X.mean(1, keepdims=True)) / (X.std(1, keepdims=True) + 1e-12)
 
@@ -36,7 +37,7 @@ def snv(X: np.ndarray) -> np.ndarray:
 X_prep = savgol_filter(snv(raw_X), 15, 2, 1, axis=1)
 
 
-# ====== 3. 标准SPXY划分 (不排序, 保持确定性遍历顺序) ======
+# ====== 3. Standard SPXY split (no sorting, deterministic order) ======
 def standard_spxy(X: np.ndarray, y: np.ndarray, test_size: float = 0.20):
     n = X.shape[0]
     n_test = int(np.round(n * test_size))
@@ -65,7 +66,7 @@ tr_idx, ts_idx = standard_spxy(X_prep, raw_Y, 0.20)
 X_tr, y_tr = X_prep[tr_idx], raw_Y[tr_idx]
 X_ts, y_ts = X_prep[ts_idx], raw_Y[ts_idx]
 
-# ====== 4. PLSR-VIP特征筛选 (LVs=3, VIP>1.0) ======
+# ====== 4. PLSR-VIP feature selection (LVs=3, VIP>1.0) ======
 pls = PLSRegression(n_components=3, max_iter=10000)
 pls.fit(X_tr, y_tr)
 t, w, q = pls.x_scores_, pls.x_weights_, pls.y_loadings_
@@ -80,7 +81,7 @@ mask = vip > 1.0
 X_tr_s, X_ts_s = X_tr[:, mask], X_ts[:, mask]
 NB = int(mask.sum())
 
-# ====== 5. SVR-RBF 最终模型 (C=200, gamma='scale', epsilon=0.1) ======
+# ====== 5. Final SVR-RBF model (C=200, gamma='scale', epsilon=0.1) ======
 C, GAMMA, EPS = 200, 'scale', 0.1
 
 
@@ -92,13 +93,13 @@ svr = make_svr()
 svr.fit(X_tr_s, y_tr)
 sv_pct = len(svr.support_) / len(y_tr) * 100
 
-# 训练集拟合
+# Training-set fit
 yh_tr = svr.predict(X_tr_s)
 SST_tr = np.sum((y_tr - y_tr.mean()) ** 2)
 R2_fit = 1 - np.sum((y_tr - yh_tr) ** 2) / SST_tr
 RMSEF = np.sqrt(np.mean((y_tr - yh_tr) ** 2))
 
-# LOO交叉验证 (供 Q2_loo 与 Williams 纵轴共用)
+# LOO cross-validation (shared by Q2_loo and the Williams y-axis)
 loo = LeaveOneOut()
 pred_loo = np.zeros(len(y_tr))
 for tri, vai in loo.split(X_tr_s):
@@ -108,7 +109,7 @@ for tri, vai in loo.split(X_tr_s):
 Q2_loo = 1 - np.sum((y_tr - pred_loo) ** 2) / SST_tr
 RMSECV = np.sqrt(np.mean((y_tr - pred_loo) ** 2))
 
-# 5折交叉验证 (20 rep x 5 fold, OOF 累积池化)
+# 5-fold cross-validation (20 rep x 5 fold, pooled OOF)
 N_REP_5F = 20
 KFOLD_SEED = 1000
 at, ap = [], []
@@ -122,15 +123,15 @@ for rep in range(N_REP_5F):
 yt5, yp5 = np.array(at), np.array(ap)
 Q2_5f = 1 - np.sum((yt5 - yp5) ** 2) / np.sum((yt5 - y_tr.mean()) ** 2)
 
-# 独立测试集
+# Independent test set
 yh_ts = svr.predict(X_ts_s)
 SST_ts = np.sum((y_ts - y_ts.mean()) ** 2)
 R2_test = 1 - np.sum((y_ts - yh_ts) ** 2) / SST_ts
 RMSEP = np.sqrt(np.mean((y_ts - yh_ts) ** 2))
-RPD = np.std(y_ts, ddof=1) / RMSEP      # ddof=1 (无偏样本标准差)
+RPD = np.std(y_ts, ddof=1) / RMSEP      # ddof=1 (unbiased sample std)
 RPIQ = (np.percentile(y_ts, 75) - np.percentile(y_ts, 25)) / RMSEP
 
-# ====== 6. Y随机化检验 (100次, 方法A: 真实点+置换点一起回归) ======
+# ====== 6. Y-randomization test (100 runs, real + permuted co-regression) ======
 N_PERM = 100
 r2_p = np.zeros(N_PERM)
 q2_p = np.zeros(N_PERM)
@@ -153,10 +154,10 @@ for i in range(N_PERM):
 _, R2_int, _, _, _ = stats.linregress(np.r_[[1.], ab], np.r_[[R2_fit], r2_p])
 _, Q2_int, _, _, _ = stats.linregress(np.r_[[1.], ab], np.r_[[Q2_loo], q2_p])
 
-# ====== 7. Tropsha 准则 (符号按 G&T 2002 原文 / 论文表4) ======
+# ====== 7. Tropsha criteria (per G&T 2002 / paper Table 4) ======
 yo, yp2 = y_ts, yh_ts
 yo_m, yp_m = yo.mean(), yp2.mean()
-# 平方相关系数 (G&T 口径, 记作 r2_test)
+# squared correlation coefficient (G&T definition, denoted r2_test)
 r2_test = (np.sum((yo - yo_m) * (yp2 - yp_m))) ** 2 / (
     np.sum((yo - yo_m) ** 2) * np.sum((yp2 - yp_m) ** 2)
 )
@@ -167,7 +168,7 @@ R0p2 = 1 - np.sum((yp2 - kp * yo) ** 2) / np.sum((yp2 - yp_m) ** 2)
 cc1 = (r2_test - R02) / r2_test
 cc2 = (r2_test - R0p2) / r2_test
 tropsha_pass = all([
-    Q2_loo > 0.5,          # 前置条件
+    Q2_loo > 0.5,          # precondition
     r2_test > 0.6,
     0.85 <= k <= 1.15,
     0.85 <= kp <= 1.15,
@@ -176,7 +177,7 @@ tropsha_pass = all([
     abs(R02 - R0p2) < 0.3,
 ])
 
-# ====== 8. Williams 适用域 (PLS潜变量空间, 含截距列) ======
+# ====== 8. Williams applicability domain (PLS latent space, with intercept) ======
 T_tr = pls.x_scores_
 T_ts = pls.transform(X_ts)
 ntr, nte = len(y_tr), len(y_ts)
@@ -187,19 +188,19 @@ h_tr = np.diag(A_tr @ Xi @ A_tr.T)
 h_ts = np.array([r @ Xi @ r.T for r in A_ts])
 h_star = 3 * (h + 1) / ntr                             # 3*(3+1)/41 = 0.2927
 
-# 纵轴: 训练集用 LOO 残差, 测试集用最终模型预测残差, 统一除以 sigma_LOO
+# y-axis: training = LOO residuals, test = final-model residuals, divided by sigma_LOO
 sig_loo = np.std(y_tr - pred_loo, ddof=1)
 res_std_tr = (y_tr - pred_loo) / sig_loo
 res_std_ts = (y_ts - yh_ts) / sig_loo
 h_all = np.r_[h_tr, h_ts]
 res_all = np.r_[res_std_tr, res_std_ts]
-# 逻辑或: 同一双超标样本不重复累加
+# logical OR: a sample exceeding both thresholds is not double-counted
 n_outliers = int(np.sum((np.abs(res_all) > 3) | (h_all > h_star)))
 
-# ====== 9. 结果输出 ======
+# ====== 9. Results output ======
 print('=' * 64)
-print(f'最终模型: SVR-RBF  C={C}  gamma={GAMMA}  epsilon={EPS}')
-print(f'特征: VIP>1.0, NB={NB}  |  支持向量占比: {sv_pct:.1f}%')
+print(f'Final model: SVR-RBF  C={C}  gamma={GAMMA}  epsilon={EPS}')
+print(f'Features: VIP>1.0, NB={NB}  |  support vector ratio: {sv_pct:.1f}%')
 print('-' * 64)
 print(f'  R2_fit  = {R2_fit:.4f}    RMSEF  = {RMSEF:.3f}')
 print(f'  Q2_loo  = {Q2_loo:.4f}    RMSECV = {RMSECV:.3f}')
@@ -207,10 +208,10 @@ print(f'  Q2_5f   = {Q2_5f:.4f}')
 print(f'  R2_test = {R2_test:.4f}    RMSEP  = {RMSEP:.3f}')
 print(f'  RPD     = {RPD:.3f}        RPIQ   = {RPIQ:.3f}')
 print('-' * 64)
-print(f'  R2_int  = {R2_int:.4f}  (阈值<0.4)  {"PASS" if R2_int < 0.4 else "FAIL"}')
-print(f'  Q2_int  = {Q2_int:.4f}  (阈值<0.05) {"PASS" if Q2_int < 0.05 else "FAIL"}')
+print(f'  R2_int  = {R2_int:.4f}  (threshold<0.4)  {"PASS" if R2_int < 0.4 else "FAIL"}')
+print(f'  Q2_int  = {Q2_int:.4f}  (threshold<0.05) {"PASS" if Q2_int < 0.05 else "FAIL"}')
 print('-' * 64)
-print('  Tropsha 七子项:')
+print('  Tropsha criteria:')
 print(f'    1. Q2_loo > 0.5      : {Q2_loo:.4f}       {"PASS" if Q2_loo > 0.5 else "FAIL"}')
 print(f'    2. r2_test > 0.6     : {r2_test:.4f}       {"PASS" if r2_test > 0.6 else "FAIL"}')
 print(f"    3. k  = y/yhat       : {k:.4f}       {'PASS' if 0.85 <= k <= 1.15 else 'FAIL'}")
@@ -225,11 +226,11 @@ print(f'  Williams: h*={h_star:.4f}  sum(h_tr)={h_tr.sum():.4f}  '
       f'h_tr_max={h_tr.max():.4f}  h_ts_max={h_ts.max():.4f}')
 print(f'            sigma_LOO={sig_loo:.4f}  max|rstd|_tr={np.abs(res_std_tr).max():.4f}  '
       f'max|rstd|_te={np.abs(res_std_ts).max():.4f}')
-print(f'            离群点={n_outliers}/51  {"0%" if n_outliers == 0 else ""}')
-print(f'  全样本最大标准化残差(全体51点) = {np.abs(res_all).max():.4f}')
+print(f'            outliers={n_outliers}/51  {"0%" if n_outliers == 0 else ""}')
+print(f'  max standardized residual over all 51 samples = {np.abs(res_all).max():.4f}')
 print('=' * 64)
-print('\n测试集逐样本预测:')
-print(f'{"样本":<10}{"实测":>9}{"预测":>9}{"残差":>9}{"标准化残差":>12}')
+print('\nPer-sample test-set predictions:')
+print(f'{"Sample":<10} {"Measured":>8} {"Predicted":>9} {"Residual":>8} {"Std resid":>11}')
 for j, idx in enumerate(ts_idx):
     print(f'{names[idx]:<10}{y_ts[j]:>9.2f}{yh_ts[j]:>9.2f}'
           f'{y_ts[j] - yh_ts[j]:>9.2f}{res_std_ts[j]:>12.3f}')

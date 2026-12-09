@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-SHAP 可解释性分析 (KernelExplainer, 背景集 = 全部 41 个训练样本)
+SHAP interpretability analysis (KernelExplainer, background = all 41 training samples)
 =============================================================================
-在与 Code S1 完全相同的数据读取、预处理、SPXY 划分、PLSR-VIP 特征筛选和
-SVR-RBF 最终模型基础上, 对 41 个训练样本计算 Kernel SHAP 值, 并绘制:
-  1. 蜂群图 (平均 |SHAP| Top 20 波段)
-  2. 依赖图 (Top 6 波段, 二阶多项式趋势线)
-  3. 瀑布图 (最低/中等含量代表样品 FA-F12/最高 3 个代表性样本, 各 Top 10 波段)
-参数:  nsamples = 2 x NB + 2048 = 2242, l1_reg = 0, 随机种子 = 42
-输出:  shap_stable_beeswarm_bg41.png/.tif, shap_stable_dependence_bg41.png,
-       shap_stable_waterfall_bg41.png, shap_cache_bg41.npz (SHAP 值缓存)
+Using the same data loading, preprocessing, SPXY split, PLSR-VIP feature selection,
+and final SVR-RBF model as Code S1, compute Kernel SHAP values for the 41 training
+samples and plot:
+  1. Beeswarm plot (top 20 bands by mean |SHAP|)
+  2. Dependence plots (top 6 bands, second-order polynomial trend lines)
+  3. Waterfall plots (lowest / medium-content representative sample FA-F12 / highest,
+     top 10 bands each)
+Parameters: nsamples = 2 x NB + 2048 = 2242, l1_reg = 0, random seed = 42
+Outputs:    shap_stable_beeswarm_bg41.png/.tif, shap_stable_dependence_bg41.png,
+            shap_stable_waterfall_bg41.png, shap_cache_bg41.npz (SHAP value cache)
 =============================================================================
 """
 import os
@@ -45,7 +47,7 @@ print(f'[env] python={platform.python_version()} numpy={np.__version__} '
       f'sklearn={sklearn.__version__} shap={shap.__version__} '
       f'matplotlib={matplotlib.__version__}')
 
-# ===== 1. 数据读取、预处理、SPXY 划分与最终模型 =====
+# ===== 1. Data loading, preprocessing, SPXY split, and final model =====
 df = pd.read_excel('raman_scm_dataset.xlsx')
 raw_X = df.iloc[:274, 1:].values.astype(float).T
 raw_Y = df.iloc[274, 1:].values.astype(float)
@@ -112,7 +114,7 @@ svr = SVR(C=C, kernel='rbf', gamma=GAMMA, epsilon=EPS, cache_size=500)
 svr.fit(X_tr_s, y_tr)
 yh_tr = svr.predict(X_tr_s)
 
-# ===== 2. Kernel SHAP 计算与缓存校验 =====
+# ===== 2. Kernel SHAP computation and cache validation =====
 need_compute = True
 required_keys = {'shap_vals', 'expected_value', 'nsamples', 'l1_reg', 'shap_ver', 'bg'}
 if os.path.exists(CACHE):
@@ -134,34 +136,34 @@ if os.path.exists(CACHE):
                     shap_vals = np.array(_d['shap_vals'], copy=True)
                     base_val = ev
                     need_compute = False
-                    print(f'读取有效缓存 {CACHE}')
-                    print(f'缓存元数据: bg={bg_cached}  shap_ver={ver_cached}  shap_vals.shape={shap_vals.shape}')
+                    print(f'Loaded valid cache {CACHE}')
+                    print(f'Cache metadata: bg={bg_cached}  shap_ver={ver_cached}  shap_vals.shape={shap_vals.shape}')
                 else:
-                    print('缓存元数据不匹配，重新计算 SHAP')
+                    print('Cache metadata mismatch, recomputing SHAP')
             else:
-                print('缓存缺少必要元数据字段，重新计算 SHAP')
+                print('Cache missing required metadata fields, recomputing SHAP')
     except (KeyError, ValueError, TypeError, OSError) as exc:
-        print(f'缓存读取失败 ({exc})，重新计算 SHAP')
+        print(f'Cache read failed ({exc}), recomputing SHAP')
 
 if need_compute:
-    X_bg = X_tr_s                              # 全部 41 训练样本作为背景
+    X_bg = X_tr_s                              # all 41 training samples as background
     explainer = shap.KernelExplainer(svr.predict, X_bg)
-    print(f'计算 Kernel SHAP: bg=all41, {len(y_tr)}x{NB}, nsamples={NS} ...')
+    print(f'Computing Kernel SHAP: bg=all41, {len(y_tr)}x{NB}, nsamples={NS} ...')
     shap_vals = explainer.shap_values(X_tr_s, silent=True, nsamples=NS, l1_reg=L1_REG)
     if isinstance(shap_vals, list):
         shap_vals = shap_vals[0]
     base_val = float(np.atleast_1d(explainer.expected_value)[0])
     np.savez(CACHE, shap_vals=shap_vals, expected_value=base_val,
              nsamples=NS, l1_reg=L1_REG, shap_ver=shap.__version__, bg='all41')
-    print(f'已保存缓存 {CACHE}, E[f]={base_val:.4f} (mean(pred)={yh_tr.mean():.4f})')
+    print(f'Saved cache {CACHE}, E[f]={base_val:.4f} (mean(pred)={yh_tr.mean():.4f})')
 
 mean_abs = np.mean(np.abs(shap_vals), axis=0)
 gap = np.max(np.abs(shap_vals.sum(axis=1) - (yh_tr - base_val)))
-print(f'加和性校验 max|SHAP.sum - (pred - base)| = {gap:.2e}')
+print(f'Additivity check max|SHAP.sum - (pred - base)| = {gap:.2e}')
 order_all = np.argsort(-mean_abs)
-print('Top 6 波段 (mean|SHAP|):', [(f'{sel_wn[i]:.1f}', f'{mean_abs[i]:.4f}') for i in order_all[:6]])
+print('Top 6 bands (mean|SHAP|):', [(f'{sel_wn[i]:.1f}', f'{mean_abs[i]:.4f}') for i in order_all[:6]])
 
-# ===== 3. 蜂群图 Top 20 =====
+# ===== 3. Beeswarm plot (top 20) =====
 n_top = 20
 order = order_all[:n_top]
 top_wn = sel_wn[order]
@@ -201,9 +203,9 @@ plt.subplots_adjust(left=0.12, right=0.88, top=0.92, bottom=0.10)
 plt.savefig('shap_stable_beeswarm_bg41.png', dpi=300, bbox_inches='tight', facecolor='white')
 plt.savefig('shap_stable_beeswarm_bg41.tif', dpi=300, bbox_inches='tight', facecolor='white')
 plt.close()
-print('已保存: shap_stable_beeswarm_bg41.png / .tif')
+print('Saved: shap_stable_beeswarm_bg41.png / .tif')
 
-# ===== 4. 依赖图 Top 6 =====
+# ===== 4. Dependence plots (top 6) =====
 top6 = order_all[:6]
 top6_wn = sel_wn[top6]
 fig, axes = plt.subplots(2, 3, figsize=(13, 7.5), dpi=200)
@@ -229,9 +231,9 @@ cbar.set_label('Amorphous content (wt.%)', fontsize=9)
 plt.subplots_adjust(left=0.06, right=0.90, top=0.99, bottom=0.07, wspace=0.28, hspace=0.38)
 plt.savefig('shap_stable_dependence_bg41.png', dpi=300, bbox_inches='tight', facecolor='white')
 plt.close()
-print('已保存: shap_stable_dependence_bg41.png')
+print('Saved: shap_stable_dependence_bg41.png')
 
-# ===== 5. 瀑布图：3 个代表性样本 =====
+# ===== 5. Waterfall plots: 3 representative samples =====
 sample_order = np.argsort(y_tr)
 samples = {
     'Lowest': sample_order[0],
@@ -272,10 +274,10 @@ fig.suptitle('SHAP Waterfall Plots (Top 10 Features per Sample, all-41 backgroun
 plt.tight_layout()
 plt.savefig('shap_stable_waterfall_bg41.png', dpi=300, bbox_inches='tight', facecolor='white')
 plt.close()
-print('已保存: shap_stable_waterfall_bg41.png')
+print('Saved: shap_stable_waterfall_bg41.png')
 
-print('\n代表性样本:')
+print('\nRepresentative samples:')
 for label, idx in samples.items():
     print(f'  {label}: {names_tr[idx]}, y={y_tr[idx]:.2f} wt.%, pred={yh_tr[idx]:.2f} wt.%')
 print(f'Base value E[f] = {base_val:.4f} wt.%')
-print('完成。')
+print('Done.')

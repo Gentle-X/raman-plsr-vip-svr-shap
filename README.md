@@ -15,6 +15,8 @@ Reproducible Python implementation of the Raman spectral modeling workflow: SNV 
 
 The raw Raman spectral data are not included in this repository because they form part of an ongoing research project and will be used in further studies. The code is provided for transparency and methodological review; the exact numerical results cannot be regenerated from this repository alone.
 
+Data availability: the raw Raman spectral data may be made available from the corresponding author upon reasonable request.
+
 Users with authorized access to the original dataset can run the workflow by placing the input workbook in the repository directory, using the filename and workbook structure specified in the scripts.
 
 ## Environment
