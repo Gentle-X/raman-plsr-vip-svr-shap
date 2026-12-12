@@ -2,16 +2,18 @@
 """
 SHAP interpretability analysis (KernelExplainer, background = all 41 training samples)
 =============================================================================
-Using the same data loading, preprocessing, SPXY split, PLSR-VIP feature selection,
-and final SVR-RBF model as Code S1, compute Kernel SHAP values for the 41 training
+Using the same data loading, preprocessing, SPXY split, PLSR-VIP feature selection
+(LVs=3 locked by LOOCV min RMSECV), and final SVR-RBF model (C=200, gamma='scale',
+epsilon=0.1, Section 3.3) as Code S1, compute Kernel SHAP values for the 41 training
 samples and plot:
   1. Beeswarm plot (top 20 bands by mean |SHAP|)
   2. Dependence plots (top 6 bands, second-order polynomial trend lines)
-  3. Waterfall plots (lowest / medium-content representative sample FA-F12 / highest,
-     top 10 bands each)
+  3. Primary waterfall plots (Lowest FA-C3 / Medium FA-F12 / Highest SF2, top 10 bands)
+  4. Supplemental waterfall plots (Calcite-rich NP-Y / Waste glass GP1 / Ca-rich slag GGBS4)
 Parameters: nsamples = 2 x NB + 2048 = 2242, l1_reg = 0, random seed = 42
 Outputs:    shap_stable_beeswarm_bg41.png/.tif, shap_stable_dependence_bg41.png,
-            shap_stable_waterfall_bg41.png, shap_cache_bg41.npz (SHAP value cache)
+            shap_stable_waterfall_bg41.png, shap_stable_waterfall_extra3_bg41.png,
+            shap_cache_bg41.npz (SHAP value cache)
 =============================================================================
 """
 import os
@@ -89,6 +91,7 @@ tr_idx, ts_idx = standard_spxy(X_prep, raw_Y, 0.20)
 X_tr, y_tr = X_prep[tr_idx], raw_Y[tr_idx]
 names_tr = [df.columns[1:][i] for i in tr_idx]
 
+# Lock optimal hyperparameters from Section 3.3 (LVs=3; SVR C=200, gamma='scale', epsilon=0.1)
 pls = PLSRegression(n_components=3, max_iter=10000)
 pls.fit(X_tr, y_tr)
 t, w, q = pls.x_scores_, pls.x_weights_, pls.y_loadings_
@@ -233,51 +236,70 @@ plt.savefig('shap_stable_dependence_bg41.png', dpi=300, bbox_inches='tight', fac
 plt.close()
 print('Saved: shap_stable_dependence_bg41.png')
 
-# ===== 5. Waterfall plots: 3 representative samples =====
+
+# ===== 5. Waterfall plots (3 primary + 3 supplemental samples) =====
+def plot_waterfall_group(sample_dict: dict, suptitle: str, out_path: str, n_bar: int = 10) -> None:
+    """Plot a 3-panel horizontal SHAP waterfall comparison and save to disk."""
+    fig, axes = plt.subplots(1, len(sample_dict), figsize=(15, 5.8), dpi=200)
+    for si, (label, si_idx) in enumerate(sample_dict.items()):
+        ax = axes[si]
+        sv = shap_vals[si_idx]
+        order_top = np.argsort(-np.abs(sv))[:n_bar]
+        wn_labels = [f'{sel_wn[k]:.1f}' for k in order_top] + ['Other\nfeatures']
+        vals_top = sv[order_top]
+        remainder = sv.sum() - vals_top.sum()
+        vals = np.concatenate([vals_top, [remainder]])
+        n_all = len(vals)
+        cumsum = base_val + np.concatenate([[0.0], np.cumsum(vals)])
+        for i in range(n_all):
+            c = '#d6604d' if vals[i] > 0 else '#4393c3'
+            ax.barh(n_all - 1 - i, vals[i], left=cumsum[i], height=0.6,
+                    color=c, edgecolor='white', lw=0.5)
+        ax.axvline(base_val, color='#333', lw=1.2, ls='--', label=f'Base (E[f]) = {base_val:.1f} wt.%')
+        ax.axvline(yh_tr[si_idx], color='#2166ac', lw=1.5, ls='-',
+                   label=f'Predicted = {yh_tr[si_idx]:.1f} wt.%')
+        ax.axvline(y_tr[si_idx], color='#b2182b', lw=1.5, ls=':',
+                   label=f'Actual = {y_tr[si_idx]:.1f} wt.%')
+        ax.set_yticks(range(n_all))
+        ax.set_yticklabels(wn_labels[::-1], fontsize=8.5)
+        ax.set_xlabel('Amorphous content (wt.%)', fontsize=9.5)
+        ax.set_ylabel('Wavenumber (cm$^{-1}$)', fontsize=9.5)
+        ax.set_title(f'{label} ({names_tr[si_idx]})\ny = {y_tr[si_idx]:.1f} wt.%',
+                     fontsize=10, fontweight='bold')
+        ax.legend(fontsize=7.5, loc='upper center', bbox_to_anchor=(0.5, -0.26), framealpha=0.9)
+        ax.grid(axis='x', alpha=0.2, lw=0.5)
+    fig.suptitle(suptitle, fontsize=12, fontweight='bold', y=1.03)
+    plt.tight_layout()
+    plt.savefig(out_path, dpi=300, bbox_inches='tight', facecolor='white')
+    plt.close()
+    print(f'Saved: {out_path}')
+
+
 sample_order = np.argsort(y_tr)
-samples = {
+primary_samples = {
     'Lowest': sample_order[0],
     'Medium': names_tr.index('FA-F12'),
     'Highest': sample_order[-1],
 }
-n_bar = 10
-fig, axes = plt.subplots(1, 3, figsize=(15, 5.8), dpi=200)
-for si, (label, si_idx) in enumerate(samples.items()):
-    ax = axes[si]
-    sv = shap_vals[si_idx]
-    order10 = np.argsort(-np.abs(sv))[:n_bar]
-    wn_labels = [f'{sel_wn[k]:.1f}' for k in order10] + ['Other\nfeatures']
-    vals_top = sv[order10]
-    remainder = sv.sum() - vals_top.sum()
-    vals = np.concatenate([vals_top, [remainder]])
-    n_all = len(vals)
-    cumsum = base_val + np.concatenate([[0.0], np.cumsum(vals)])
-    for i in range(n_all):
-        c = '#d6604d' if vals[i] > 0 else '#4393c3'
-        ax.barh(n_all - 1 - i, vals[i], left=cumsum[i], height=0.6,
-                color=c, edgecolor='white', lw=0.5)
-    ax.axvline(base_val, color='#333', lw=1.2, ls='--', label=f'Base (E[f]) = {base_val:.1f} wt.%')
-    ax.axvline(yh_tr[si_idx], color='#2166ac', lw=1.5, ls='-',
-               label=f'Predicted = {yh_tr[si_idx]:.1f} wt.%')
-    ax.axvline(y_tr[si_idx], color='#b2182b', lw=1.5, ls=':',
-               label=f'Actual = {y_tr[si_idx]:.1f} wt.%')
-    ax.set_yticks(range(n_all))
-    ax.set_yticklabels(wn_labels[::-1], fontsize=8.5)
-    ax.set_xlabel('Amorphous content (wt.%)', fontsize=9.5)
-    ax.set_ylabel('Wavenumber (cm$^{-1}$)', fontsize=9.5)
-    ax.set_title(f'{label} ({names_tr[si_idx]})\ny = {y_tr[si_idx]:.1f} wt.%',
-                 fontsize=10, fontweight='bold')
-    ax.legend(fontsize=7.5, loc='upper center', bbox_to_anchor=(0.5, -0.26), framealpha=0.9)
-    ax.grid(axis='x', alpha=0.2, lw=0.5)
-fig.suptitle('SHAP Waterfall Plots (Top 10 Features per Sample, all-41 background)',
-             fontsize=12, fontweight='bold', y=1.03)
-plt.tight_layout()
-plt.savefig('shap_stable_waterfall_bg41.png', dpi=300, bbox_inches='tight', facecolor='white')
-plt.close()
-print('Saved: shap_stable_waterfall_bg41.png')
+extra_samples = {
+    'Calcite-rich': names_tr.index('NP-Y'),
+    'Waste glass': names_tr.index('GP1'),
+    'Ca-rich slag': names_tr.index('GGBS4'),
+}
+
+plot_waterfall_group(
+    primary_samples,
+    'SHAP Waterfall Plots (Top 10 Features per Sample, all-41 background)',
+    'shap_stable_waterfall_bg41.png',
+)
+plot_waterfall_group(
+    extra_samples,
+    'Supplemental SHAP Waterfall Plots (Mineral-Shift & Glass-Network Contrast, all-41 background)',
+    'shap_stable_waterfall_extra3_bg41.png',
+)
 
 print('\nRepresentative samples:')
-for label, idx in samples.items():
+for label, idx in {**primary_samples, **extra_samples}.items():
     print(f'  {label}: {names_tr[idx]}, y={y_tr[idx]:.2f} wt.%, pred={yh_tr[idx]:.2f} wt.%')
 print(f'Base value E[f] = {base_val:.4f} wt.%')
 print('Done.')

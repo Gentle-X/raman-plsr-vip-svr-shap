@@ -7,7 +7,7 @@ Reproducible Python implementation of the Raman spectral modeling workflow: SNV 
 | File | Purpose |
 |---|---|
 | `Code_S1.py` | Preprocessing, PLSR-VIP feature selection, SVR modeling, validation, independent testing, and applicability-domain analysis |
-| `Code_S2.py` | Reproduction of the training split and final model, SHAP analysis, cache management, and figure generation |
+| `Code_S2.py` | Reproduction of the training split and final model, SHAP analysis, cache management, and beeswarm / dependence / waterfall figure generation |
 | `requirements.txt` | Package versions used for the verified run |
 | `LICENSE` | MIT license for the code |
 
@@ -48,17 +48,18 @@ python Code_S1.py
 python Code_S2.py
 ```
 
-- `Code_S1.py` prints the preprocessing, validation, independent-test, Y-randomization, Tropsha, and Williams applicability-domain results.
+- Both scripts lock the optimal model hyperparameters determined via LOOCV and the two-stage grid search reported in Section 3.3 of the manuscript (`LVs = 3` for PLSR-VIP; `C = 200`, `gamma = 'scale'`, `epsilon = 0.1` for SVR-RBF).
+- `Code_S1.py` prints the preprocessing, validation, independent-test, Y-randomization, Golbraikh-Tropsha, and Williams applicability-domain results.
 - `Code_S2.py` loads a valid SHAP cache when available; otherwise, it recomputes the SHAP values and creates `shap_cache_bg41.npz`. The cache is not included in the repository.
 - After changing the input data, feature-selection settings, or SVR hyperparameters, delete `shap_cache_bg41.npz` before rerunning `Code_S2.py`.
-- Code S2 uses Matplotlib's non-interactive `Agg` backend and saves the figures in the current directory.
+- `Code_S2.py` uses Matplotlib's non-interactive `Agg` backend and saves `shap_stable_beeswarm_bg41.png/.tif`, `shap_stable_dependence_bg41.png`, `shap_stable_waterfall_bg41.png` (`FA-C3`, `FA-F12`, `SF2`), and `shap_stable_waterfall_extra3_bg41.png` (`NP-Y`, `GP1`, `GGBS4`) in the current directory.
 
 ## Expected main results
 
 Using the stated environment and the same input workbook, the verified run gives:
 
 | Result | Value |
-|---|---:|
+|---|---|
 | Selected wavenumbers (`NB`) | 97 |
 | LOO `Q2_loo` | 0.6383 |
 | Pooled 5-fold `Q2_5f` | 0.5594 |

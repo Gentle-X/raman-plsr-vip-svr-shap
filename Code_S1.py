@@ -6,11 +6,11 @@ Raman spectra of SCM raw materials -> amorphous-content SVR-RBF prediction model
 Data:           raman_scm_dataset.xlsx (51 samples, 274 Raman shifts + amorphous content)
 Preprocessing:  SNV -> first-derivative Savitzky-Golay (window=15, polyorder=2, deriv=1)
 Split:          standard SPXY (Galvao et al., 2005), train/test = 41/10
-Features:       PLSR (3 latent variables) -> VIP > 1.0 -> 97 bands
-Model:          SVR-RBF, C=200, gamma='scale', epsilon=0.1
+Features:       PLSR (n_components=3, selected by LOOCV min RMSECV, Sec. 3.3) -> VIP > 1.0 -> 97 bands
+Model:          SVR-RBF, C=200, gamma='scale', epsilon=0.1 (selected via two-stage grid search, Sec. 3.3)
 Validation:     LOO and 20-repeat 5-fold CV, independent test set, Y-randomization
                 (100 runs, real + permuted co-regression, SIMCA-P style),
-                Tropsha criteria, Williams applicability domain
+                Golbraikh-Tropsha criteria, Williams applicability domain
 =============================================================================
 """
 import numpy as np
@@ -66,7 +66,7 @@ tr_idx, ts_idx = standard_spxy(X_prep, raw_Y, 0.20)
 X_tr, y_tr = X_prep[tr_idx], raw_Y[tr_idx]
 X_ts, y_ts = X_prep[ts_idx], raw_Y[ts_idx]
 
-# ====== 4. PLSR-VIP feature selection (LVs=3, VIP>1.0) ======
+# ====== 4. PLSR-VIP feature selection (LVs=3 locked by LOOCV min RMSECV, VIP>1.0) ======
 pls = PLSRegression(n_components=3, max_iter=10000)
 pls.fit(X_tr, y_tr)
 t, w, q = pls.x_scores_, pls.x_weights_, pls.y_loadings_
@@ -81,7 +81,7 @@ mask = vip > 1.0
 X_tr_s, X_ts_s = X_tr[:, mask], X_ts[:, mask]
 NB = int(mask.sum())
 
-# ====== 5. Final SVR-RBF model (C=200, gamma='scale', epsilon=0.1) ======
+# ====== 5. Final SVR-RBF model (optimal hyperparameters from two-stage grid search) ======
 C, GAMMA, EPS = 200, 'scale', 0.1
 
 
@@ -154,7 +154,7 @@ for i in range(N_PERM):
 _, R2_int, _, _, _ = stats.linregress(np.r_[[1.], ab], np.r_[[R2_fit], r2_p])
 _, Q2_int, _, _, _ = stats.linregress(np.r_[[1.], ab], np.r_[[Q2_loo], q2_p])
 
-# ====== 7. Tropsha criteria (per G&T 2002 / paper Table 4) ======
+# ====== 7. Golbraikh-Tropsha criteria (per G&T 2002) ======
 yo, yp2 = y_ts, yh_ts
 yo_m, yp_m = yo.mean(), yp2.mean()
 # squared correlation coefficient (G&T definition, denoted r2_test)
