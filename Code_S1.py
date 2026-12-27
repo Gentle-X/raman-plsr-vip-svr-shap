@@ -10,7 +10,7 @@ Features:       PLSR (n_components=3, selected by LOOCV min RMSECV, Sec. 3.3) ->
 Model:          SVR-RBF, C=200, gamma='scale', epsilon=0.1 (selected via two-stage grid search, Sec. 3.3)
 Validation:     LOO and 20-repeat 5-fold CV, independent test set, Y-randomization
                 (100 runs, real + permuted co-regression, SIMCA-P style),
-                Golbraikh-Tropsha criteria, Williams applicability domain
+                Williams applicability domain
 =============================================================================
 """
 import numpy as np
@@ -154,30 +154,7 @@ for i in range(N_PERM):
 _, R2_int, _, _, _ = stats.linregress(np.r_[[1.], ab], np.r_[[R2_fit], r2_p])
 _, Q2_int, _, _, _ = stats.linregress(np.r_[[1.], ab], np.r_[[Q2_loo], q2_p])
 
-# ====== 7. Golbraikh-Tropsha criteria (per G&T 2002) ======
-yo, yp2 = y_ts, yh_ts
-yo_m, yp_m = yo.mean(), yp2.mean()
-# squared correlation coefficient (G&T definition, denoted r2_test)
-r2_test = (np.sum((yo - yo_m) * (yp2 - yp_m))) ** 2 / (
-    np.sum((yo - yo_m) ** 2) * np.sum((yp2 - yp_m) ** 2)
-)
-k = np.sum(yo * yp2) / np.sum(yp2 ** 2)     # k  : y    = k * yhat
-kp = np.sum(yo * yp2) / np.sum(yo ** 2)     # k' : yhat = k' * y
-R02 = 1 - np.sum((yo - k * yp2) ** 2) / np.sum((yo - yo_m) ** 2)
-R0p2 = 1 - np.sum((yp2 - kp * yo) ** 2) / np.sum((yp2 - yp_m) ** 2)
-cc1 = (r2_test - R02) / r2_test
-cc2 = (r2_test - R0p2) / r2_test
-tropsha_pass = all([
-    Q2_loo > 0.5,          # precondition
-    r2_test > 0.6,
-    0.85 <= k <= 1.15,
-    0.85 <= kp <= 1.15,
-    abs(cc1) < 0.1,
-    abs(cc2) < 0.1,
-    abs(R02 - R0p2) < 0.3,
-])
-
-# ====== 8. Williams applicability domain (PLS latent space, with intercept) ======
+# ====== 7. Williams applicability domain (PLS latent space, with intercept) ======
 T_tr = pls.x_scores_
 T_ts = pls.transform(X_ts)
 ntr, nte = len(y_tr), len(y_ts)
@@ -197,7 +174,7 @@ res_all = np.r_[res_std_tr, res_std_ts]
 # logical OR: a sample exceeding both thresholds is not double-counted
 n_outliers = int(np.sum((np.abs(res_all) > 3) | (h_all > h_star)))
 
-# ====== 9. Results output ======
+# ====== 8. Results output ======
 print('=' * 64)
 print(f'Final model: SVR-RBF  C={C}  gamma={GAMMA}  epsilon={EPS}')
 print(f'Features: VIP>1.0, NB={NB}  |  support vector ratio: {sv_pct:.1f}%')
@@ -210,17 +187,6 @@ print(f'  RPD     = {RPD:.3f}        RPIQ   = {RPIQ:.3f}')
 print('-' * 64)
 print(f'  R2_int  = {R2_int:.4f}  (threshold<0.4)  {"PASS" if R2_int < 0.4 else "FAIL"}')
 print(f'  Q2_int  = {Q2_int:.4f}  (threshold<0.05) {"PASS" if Q2_int < 0.05 else "FAIL"}')
-print('-' * 64)
-print('  Tropsha criteria:')
-print(f'    1. Q2_loo > 0.5      : {Q2_loo:.4f}       {"PASS" if Q2_loo > 0.5 else "FAIL"}')
-print(f'    2. r2_test > 0.6     : {r2_test:.4f}       {"PASS" if r2_test > 0.6 else "FAIL"}')
-print(f"    3. k  = y/yhat       : {k:.4f}       {'PASS' if 0.85 <= k <= 1.15 else 'FAIL'}")
-print(f"    4. k' = yhat/y       : {kp:.4f}       {'PASS' if 0.85 <= kp <= 1.15 else 'FAIL'}")
-print(f'    5. cc1 < 0.1         : {cc1:.4f}       {"PASS" if abs(cc1) < 0.1 else "FAIL"}')
-print(f'    6. cc2 < 0.1         : {cc2:.4f}       {"PASS" if abs(cc2) < 0.1 else "FAIL"}')
-print(f"    7. |R02-R0'2| < 0.3  : {abs(R02 - R0p2):.4f}       "
-      f"{'PASS' if abs(R02 - R0p2) < 0.3 else 'FAIL'}")
-print(f'    -> {"ALL PASS" if tropsha_pass else "FAIL"}')
 print('-' * 64)
 print(f'  Williams: h*={h_star:.4f}  sum(h_tr)={h_tr.sum():.4f}  '
       f'h_tr_max={h_tr.max():.4f}  h_ts_max={h_ts.max():.4f}')

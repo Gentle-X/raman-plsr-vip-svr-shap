@@ -190,7 +190,7 @@ for fi in range(n_top):
 ax.set_yticks(range(n_top))
 ax.set_yticklabels([f'{w:.1f}' for w in top_wn[::-1]], fontsize=9.5)
 ax.axvline(0, color='#444444', linewidth=1.0, linestyle='--', zorder=2)
-ax.set_xlabel('SHAP value (impact on model output, wt.%)', fontsize=10.5, labelpad=8)
+ax.set_xlabel('SHAP value (impact on model output, wt%)', fontsize=10.5, labelpad=8)
 ax.set_ylabel('Wavenumber (cm$^{-1}$)', fontsize=10.5, labelpad=8)
 ax.set_title('SHAP Beeswarm Plot (Top 20, all-41 background)', fontsize=11.5, pad=12)
 ax.set_ylim(-0.8, n_top - 0.2)
@@ -222,7 +222,7 @@ for idx, k in enumerate(top6):
     ax.plot(xs, np.polyval(z, xs), '--', color='#333', lw=1.2, alpha=0.6, zorder=2)
     ax.axhline(0, color='gray', lw=0.8, ls=':', zorder=1)
     ax.set_xlabel(f'Feature value ({top6_wn[idx]:.1f} cm$^{{-1}}$)', fontsize=9.5)
-    ax.set_ylabel('SHAP value (wt.%)', fontsize=9.5)
+    ax.set_ylabel('SHAP value (wt%)', fontsize=9.5)
     ax.set_title(f'#{idx + 1}  {top6_wn[idx]:.1f} cm$^{{-1}}$  (mean|SHAP|={mean_abs[k]:.3f})',
                  fontsize=10, fontweight='bold')
     ax.grid(True, alpha=0.2, lw=0.5)
@@ -230,7 +230,7 @@ cbar_ax = fig.add_axes([0.92, 0.15, 0.018, 0.7])
 sm2 = plt.cm.ScalarMappable(cmap='RdYlBu_r', norm=plt.Normalize(vmin=y_tr.min(), vmax=y_tr.max()))
 sm2.set_array([])
 cbar = fig.colorbar(sm2, cax=cbar_ax)
-cbar.set_label('Amorphous content (wt.%)', fontsize=9)
+cbar.set_label('Amorphous content (wt%)', fontsize=9)
 plt.subplots_adjust(left=0.06, right=0.90, top=0.99, bottom=0.07, wspace=0.28, hspace=0.38)
 plt.savefig('shap_stable_dependence_bg41.png', dpi=300, bbox_inches='tight', facecolor='white')
 plt.close()
@@ -255,16 +255,16 @@ def plot_waterfall_group(sample_dict: dict, suptitle: str, out_path: str, n_bar:
             c = '#d6604d' if vals[i] > 0 else '#4393c3'
             ax.barh(n_all - 1 - i, vals[i], left=cumsum[i], height=0.6,
                     color=c, edgecolor='white', lw=0.5)
-        ax.axvline(base_val, color='#333', lw=1.2, ls='--', label=f'Base (E[f]) = {base_val:.1f} wt.%')
+        ax.axvline(base_val, color='#333', lw=1.2, ls='--', label=f'Base (E[f]) = {base_val:.1f} wt%')
         ax.axvline(yh_tr[si_idx], color='#2166ac', lw=1.5, ls='-',
-                   label=f'Predicted = {yh_tr[si_idx]:.1f} wt.%')
+                   label=f'Predicted = {yh_tr[si_idx]:.1f} wt%')
         ax.axvline(y_tr[si_idx], color='#b2182b', lw=1.5, ls=':',
-                   label=f'Actual = {y_tr[si_idx]:.1f} wt.%')
+                   label=f'Actual = {y_tr[si_idx]:.1f} wt%')
         ax.set_yticks(range(n_all))
         ax.set_yticklabels(wn_labels[::-1], fontsize=8.5)
-        ax.set_xlabel('Amorphous content (wt.%)', fontsize=9.5)
+        ax.set_xlabel('Amorphous content (wt%)', fontsize=9.5)
         ax.set_ylabel('Wavenumber (cm$^{-1}$)', fontsize=9.5)
-        ax.set_title(f'{label} ({names_tr[si_idx]})\ny = {y_tr[si_idx]:.1f} wt.%',
+        ax.set_title(f'{label} ({names_tr[si_idx]})\ny = {y_tr[si_idx]:.1f} wt%',
                      fontsize=10, fontweight='bold')
         ax.legend(fontsize=7.5, loc='upper center', bbox_to_anchor=(0.5, -0.26), framealpha=0.9)
         ax.grid(axis='x', alpha=0.2, lw=0.5)
@@ -300,6 +300,6 @@ plot_waterfall_group(
 
 print('\nRepresentative samples:')
 for label, idx in {**primary_samples, **extra_samples}.items():
-    print(f'  {label}: {names_tr[idx]}, y={y_tr[idx]:.2f} wt.%, pred={yh_tr[idx]:.2f} wt.%')
-print(f'Base value E[f] = {base_val:.4f} wt.%')
+    print(f'  {label}: {names_tr[idx]}, y={y_tr[idx]:.2f} wt%, pred={yh_tr[idx]:.2f} wt%')
+print(f'Base value E[f] = {base_val:.4f} wt%')
 print('Done.')
